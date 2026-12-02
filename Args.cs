@@ -4,21 +4,21 @@ enum Challenge
     Second,
 }
 
-class Args
+struct Args
 {
-    public readonly int Day;
-    public readonly Challenge Challenge;
-    public readonly string InputPath;
+    public int Day { get; init; }
+    public Challenge Challenge { get; init; }
+    public string[] Input { get; init; }
+    public bool RunExamples { get; init; }
 
     public Args(string[] args)
     {
-        Day = 1;
-        Challenge = Challenge.First;
-        InputPath = "./input/1";
-    }
+        Day = 2;
+        Challenge = Challenge.Second;
+        RunExamples = false;
 
-    public string[] Input()
-    {
-        return System.IO.File.ReadLines(InputPath).ToArray();
+        var inputPath = "./input/2";
+
+        Input = System.IO.File.ReadLines(inputPath).ToArray();
     }
 }
