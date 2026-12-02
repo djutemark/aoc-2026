@@ -1,4 +1,4 @@
-﻿var a = new Args(args);
+﻿var a = new Args(args.ToList());
 
 IDay day = a.Day switch
 {
@@ -7,16 +7,16 @@ IDay day = a.Day switch
     _ => throw new Exception("day not implemented"),
 };
 
-if (a.RunExamples)
+if (a.Data is ArgsExample)
 {
     day.Examples(a.Challenge);
 }
-else
+else if (a.Data is ArgsInput argsInput)
 {
     var solution = a.Challenge switch
     {
-        Challenge.First => day.First(a.Input),
-        Challenge.Second => day.Second(a.Input),
+        Challenge.First => day.First(argsInput.Input),
+        Challenge.Second => day.Second(argsInput.Input),
         _ => throw new Exception("unkown challenge"),
     };
 

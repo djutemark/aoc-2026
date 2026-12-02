@@ -1,24 +1,47 @@
+using System.Diagnostics.CodeAnalysis;
+
 enum Challenge
 {
     First,
     Second,
 }
 
-struct Args
+record struct ArgsInput(string[] Input);
+record struct ArgsExample;
+
+readonly union ArgsData(ArgsInput, ArgsExample);
+
+readonly struct Args
 {
-    public int Day { get; init; }
-    public Challenge Challenge { get; init; }
-    public string[] Input { get; init; }
-    public bool RunExamples { get; init; }
+    public required int Day { get; init; }
+    public required Challenge Challenge { get; init; }
+    public required ArgsData Data { get; init; }
 
-    public Args(string[] args)
+    [SetsRequiredMembers]
+    public Args(List<string> args)
     {
-        Day = 2;
-        Challenge = Challenge.Second;
-        RunExamples = false;
+        var dayIndex = args.IndexOf("-d");
+        Day = int.Parse(args[dayIndex + 1]);
 
-        var inputPath = "./input/2";
+        var challengeIndex = args.IndexOf("-c");
+        Challenge = args[challengeIndex + 1] switch
+        {
+            "1" or "f" or "first" => Challenge.First,
+            "2" or "s" or "second" => Challenge.Second,
+            _ => throw new Exception("unknown argument for challenge"),
+        };
 
-        Input = System.IO.File.ReadLines(inputPath).ToArray();
+        if (args.IndexOf("-e") != -1)
+        {
+            Data = new ArgsExample();
+        }
+        else
+        {
+            var inputPath = $"./input/{Day}";
+            Data = new ArgsInput
+            {
+                Input = File.ReadLines(inputPath).ToArray(),
+            };
+        }
     }
 }
