@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "aoc-2026": {
+      "commandName": "Project",
+      "commandLineArgs": "-d 3 -c 2 -e"
+    }
+  }
+}
