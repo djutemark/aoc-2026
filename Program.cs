@@ -5,6 +5,7 @@ IDay day = a.Day switch
     1 => new Day1(),
     2 => new Day2(),
     3 => new Day3(),
+    4 => new Day4(),
     _ => throw new Exception("day not implemented"),
 };
 
