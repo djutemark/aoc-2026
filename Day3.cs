@@ -56,7 +56,7 @@ class Day3 : IDay
             return new Square(corners[0], corners[1], corners[2], corners[3]);
         }
 
-        public string ToString()
+        public override string ToString()
         {
             return $"{{{C0.AsString}, {C1.AsString}, {C2.AsString}, {C3.AsString}}}";
         }

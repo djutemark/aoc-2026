@@ -1,11 +1,48 @@
 class Day4 : IDay
 {
-    bool CheckFulfillsBarcode(string barcode, string candidate)
+    enum Instruction
+    {
+        Unknown,
+        Red,
+        Orange,
+        Yellow,
+        Green,
+        Blue,
+        Violet,
+    }
+
+    static Instruction ParseInstruction(char instruction)
+    {
+        return instruction switch
+        {
+            'r' => Instruction.Red,
+            'o' => Instruction.Orange,
+            'g' => Instruction.Green,
+            'y' => Instruction.Yellow,
+            'b' => Instruction.Blue,
+            'v' => Instruction.Violet,
+            '?' => Instruction.Unknown,
+            _ => throw new Exception($"cannot parse {instruction} into an instruction"),
+        };
+    }
+
+    static Instruction[] ParseInstructions(string instructions)
+    {
+        return [.. instructions.Select(ParseInstruction)];
+    }
+
+    static bool CheckFulfillsBarcode(Instruction[] barcode, Instruction[] candidate)
     {
         var numRequiredRepeats = 1 + barcode.Length / candidate.Length;
 
-        var repeatedCandidate = string.Empty;
-        for (int i = 0; i < numRequiredRepeats; i++) repeatedCandidate += candidate;
+        var repeatedCandidateCount = numRequiredRepeats * candidate.Length;
+
+        var repeatedCandidate = new Instruction[repeatedCandidateCount];
+
+        for (int i = 0; i < repeatedCandidateCount; i++)
+        {
+            repeatedCandidate[i] = candidate[i % candidate.Length];
+        }
 
         var delta = repeatedCandidate.Length - barcode.Length;
 
@@ -17,7 +54,7 @@ class Day4 : IDay
             {
                 var barcodeChar = barcode[barcodeIdx];
 
-                if (barcodeChar == '?') continue;
+                if (barcodeChar == Instruction.Unknown) continue;
 
                 mismatch = barcodeChar != repeatedCandidate[repeatedCharIdx];
             }
@@ -28,9 +65,44 @@ class Day4 : IDay
         return false;
     }
 
+    static bool CheckFulfillsPartialBarcode(Instruction[] barcode, Instruction[] candidate)
+    {
+        var candidateDoubled = new Instruction[candidate.Length * 2];
+
+        for (int i = 0; i < candidateDoubled.Length; i++)
+        {
+            candidateDoubled[i] = candidate[i % candidate.Length];
+        }
+
+        for (int subcandidateStartIdx = 0; subcandidateStartIdx < candidate.Length; subcandidateStartIdx++)
+        {
+            int subcandidateEndIdx = subcandidateStartIdx + candidate.Length;
+
+            for (int i = 0; i < barcode.Length; i++)
+            {
+                bool matchedLast = true;
+
+                for (int j = subcandidateStartIdx, bj = 0; j < subcandidateEndIdx && matchedLast; j++, bj++)
+                {
+                    var barchodeCharToTest = barcode[bj];
+                    var candidateCharToTest = candidateDoubled[j];
+
+                    matchedLast = barchodeCharToTest == candidateCharToTest || barchodeCharToTest == Instruction.Unknown;
+                }
+
+                if (matchedLast)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     const string CHARSET = "roygbv";
 
-    string ShortestInstruction(string barcode)
+    static Instruction[] ShortestInstruction(Instruction[] barcode)
     {
         // Input: A graph G and a starting vertex root of G
         // Output: Goal state. The parent links trace the shortest path back to root
@@ -52,21 +124,24 @@ class Day4 : IDay
         int failsafe = 0;
         const int FAILSAFE_MAX_ITERATIONS = 1_000_000;
 
-        var q = new Queue<string>();
-        foreach (var c in CHARSET) q.Enqueue(c.ToString());
+        var q = new Queue<Instruction[]>(barcode.Length * 6); // 6 = number of different instructions
+        foreach (var c in CHARSET) q.Enqueue([ParseInstruction(c)]);
 
-        while (q.Count != 0)
+        while (q.Count != 0 && failsafe++ < FAILSAFE_MAX_ITERATIONS)
         {
             var potentialInstructions = q.Dequeue();
 
             if (CheckFulfillsBarcode(barcode, potentialInstructions))
             {
-                return potentialInstructions;
+                bool fulfillsPartialBarcode = CheckFulfillsPartialBarcode(barcode, potentialInstructions);
+
+                if (CheckFulfillsPartialBarcode(barcode, potentialInstructions) && fulfillsPartialBarcode)
+                {
+                    return potentialInstructions;
+                }
             }
 
-            foreach (var c in CHARSET) q.Enqueue(potentialInstructions + c.ToString());
-
-            if (failsafe++ > FAILSAFE_MAX_ITERATIONS) break;
+            foreach (var c in CHARSET) q.Enqueue([.. potentialInstructions, ParseInstruction(c)]);
         }
 
         throw new Exception($"nothing found after {FAILSAFE_MAX_ITERATIONS} iterations");
@@ -74,36 +149,40 @@ class Day4 : IDay
 
     readonly struct ExampleData
     {
-        public string Barcode { get; init; }
-        public string Answer { get; init; }
+        public Instruction[] Barcode { get; init; }
+        public Instruction[] Answer { get; init; }
     }
 
     public void Examples(Challenge challenge)
     {
         var exampleInput = new List<ExampleData>() {
+            // new() {
+            //     Barcode = ParseInstructions("rgbrgbrgbr"),
+            //     Answer = ParseInstructions("rgb"),
+            // },
+            // new() {
+            //     Barcode = ParseInstructions("?rv"),
+            //     Answer = ParseInstructions("vr"),
+            // },
+            // new() {
+            //     Barcode = ParseInstructions("o??v???y"),
+            //     Answer = ParseInstructions("ovyvo"),
+            // },
+            // new() {
+            //     Barcode = ParseInstructions("??bg?v??"),
+            //     Answer = ParseInstructions("bvbg"),
+            // },
+            // new() {
+            //     Barcode = ParseInstructions("??b?????"),
+            //     Answer = ParseInstructions("b"),
+            // },
+            // new() {
+            //     Barcode = ParseInstructions("???"),
+            //     Answer = ParseInstructions("r"),
+            // },
             new() {
-                Barcode = "rgbrgbrgbr",
-                Answer = "rgb",
-            },
-            new() {
-                Barcode = "?rv",
-                Answer = "vr",
-            },
-            new() {
-                Barcode = "o??v???y",
-                Answer = "ovyvo",
-            },
-            new() {
-                Barcode = "??bg?v??",
-                Answer = "bvbg",
-            },
-            new() {
-                Barcode = "??b?????",
-                Answer = "b",
-            },
-            new() {
-                Barcode = "???",
-                Answer = "r",
+                Barcode = ParseInstructions("r?vo?go"),
+                Answer = ParseInstructions("rrvorgo"),
             },
         };
 
@@ -129,7 +208,7 @@ class Day4 : IDay
 
         foreach (var barcode in input)
         {
-            totalNumberOfInstructionsUsed += ShortestInstruction(barcode).Length;
+            totalNumberOfInstructionsUsed += ShortestInstruction(ParseInstructions(barcode)).Length;
         }
 
         return $"Total number of instructions used: {totalNumberOfInstructionsUsed}";
@@ -137,7 +216,7 @@ class Day4 : IDay
 
     public string Second(string[] input)
     {
-        var barcode = string.Join("", input);
+        var barcode = input.Aggregate<string, Instruction[]>([], (current, next) => [.. current, .. ParseInstructions(next)]);
 
         var totalNumberOfInstructionsUsed = ShortestInstruction(barcode).Length;
 
